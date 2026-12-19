@@ -5,7 +5,7 @@ RUN useradd -m -g wheel -s /bin/sh pkgbuilder && \
     echo "pkgbuilder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
 
 # install yay
-RUN pacman -Sy --noconfirm
+RUN pacman -Syu --noconfirm
 USER pkgbuilder
 ADD --chown=pkgbuilder:wheel https://aur.archlinux.org/yay.git#master /tmp/yay/
 RUN cd /tmp/yay && \
@@ -27,14 +27,10 @@ COPY --from=base /usr/sbin/yay /usr/sbin/
 RUN pacman-key --init
 
 # install dependencies
-RUN pacman -Sy --noconfirm && \
-    pacman -S --needed --noconfirm \
-        archlinux-keyring \
+RUN pacman -Syu --needed --noconfirm \
         git \
-        glibc \
         mercurial \
         namcap \
-        pacman \
         subversion \
         && \
     find /var/cache/pacman/ -type f -delete
