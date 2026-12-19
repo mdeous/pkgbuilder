@@ -4,10 +4,8 @@ SRCINFO="${SRCINFO:-0}"
 CLEANUP="${CLEANUP:-1}"
 
 function build {
-    # update pacman cache
-    sudo pacman -Syq
-    # update pacman keyring
-    sudo pacman -Sq --noconfirm --needed archlinux-keyring
+    # refresh pacman databases and update pacman keyring
+    sudo pacman -Syq --noconfirm --needed archlinux-keyring
     # install missing PGP keys
     for key in $(\
         makepkg --printsrcinfo | \
@@ -16,12 +14,13 @@ function build {
     ); do
         sudo pacman-key --recv-keys "${key}"
     done
-    # install dependencies
-    yay -Sq --noconfirm --needed $(\
+    # upgrade system and install dependencies
+    mapfile -t deps < <(
         makepkg --printsrcinfo | \
         grep -E '\b(make)?depends' | \
-        awk '{print $3}'\
+        awk '{print $3}'
     )
+    yay -Suq --noconfirm --needed "${deps[@]}"
     # generate SRCINFO
     if [ "${SRCINFO}" = "1" ]; then
         makepkg --printsrcinfo > .SRCINFO
@@ -31,7 +30,7 @@ function build {
     if [ "${CLEANUP}" = "1" ]; then
         makepkg_args+=(--clean)
     fi
-    makepkg ${makepkg_args[@]} $@
+    makepkg "${makepkg_args[@]}" "$@"
     # check package
     namcap ./*.pkg.tar.zst
 }
@@ -41,15 +40,15 @@ case "${cmd}" in
     makepkg)
         # run makepkg directly
         shift
-        makepkg $@
+        makepkg "$@"
         ;;
     build)
         # install deps and build
         shift
-        build $@
+        build "$@"
         ;;
     *)
         # install deps and build
-        build $@
+        build "$@"
         ;;
 esac
